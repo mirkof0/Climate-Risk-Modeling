@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Kept locally, not part of the repo
+plan.md
+text.md
+causal_graph.html
+.claude/
+graphify-out/
+todo.md

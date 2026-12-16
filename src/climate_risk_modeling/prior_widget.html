@@ -1,0 +1,206 @@
+<!-- Interactive prior: three draggable circles set the density over the slider, and the chart shows the median,
+     the interval and the expected shortfall of a phase 5 result in every place, for a purchase today. prior_widget() in prior.py fills __ID__ and __DATA__. No Python is needed once it is drawn. -->
+<style>
+#__ID__ { background: #fff; color: #2b3440; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; padding: 16px; max-width: 1100px; box-sizing: border-box; }
+#__ID__ .row { display: flex; flex-wrap: wrap; gap: 24px; }
+#__ID__ .panel { flex: 1 1 420px; min-width: 0; }
+#__ID__ .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-weight: 600; }
+#__ID__ svg { display: block; width: 100%; height: auto; overflow: visible; }
+#__ID__ svg text { font: 12px system-ui, "Segoe UI", sans-serif; fill: #5b6673; }
+#__ID__ button { font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid #b9c2cc; border-radius: 4px; padding: 4px 10px; }
+#__ID__ .handle { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; outline: none; }
+#__ID__ .handle.dragging { cursor: grabbing; }
+#__ID__ .handle:hover .dot, #__ID__ .handle.dragging .dot { r: 11px; }
+#__ID__ .handle:focus-visible .ring { stroke: #0f4a96; }
+#__ID__ .track { cursor: pointer; }
+#__ID__ .note { margin: 8px 0 0; color: #5b6673; }
+#__ID__ .note b { color: #2b3440; font-variant-numeric: tabular-nums; }
+</style>
+<div id="__ID__">
+  <div class="row">
+    <div class="panel">
+      <div class="head"><span>How likely is each scenario?</span><button type="button" class="reset">Reset</button></div>
+      <svg class="prior" viewBox="0 0 460 300" role="group" aria-label="Prior over the scenarios, set by three circles"></svg>
+      <p class="note">Drag a circle up or down, click above or below it, or use the arrow keys.</p>
+    </div>
+    <div class="panel">
+      <div class="head"><span class="title">Investment score</span></div>
+      <svg class="score" role="img"></svg>
+      <p class="note result"></p>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("__ID__");
+  const { position, scores, heights: start, interval, worst: tail, hold, names,
+          title, unit, digits, best: zero, span } = __DATA__;
+  const heights = [...start], places = Object.keys(scores), n = position.length;
+  const percent = share => `${+(share * 100).toFixed(1)}%`;
+  const write = value => `${value.toFixed(digits)}${unit}`;
+
+  const NS = "http://www.w3.org/2000/svg";
+  const add = (parent, tag, attrs = {}, text) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    parent.append(el);
+    return el;
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const path = points => "M" + points.map(p => p.map(v => v.toFixed(2)).join(",")).join("L");
+
+  // ---- the prior: the same steps as prior() and position_at() in prior.py ----
+  const spline = x => {                                        // natural cubic spline through three evenly spaced points
+    const [a, b, c] = heights, t = x <= 0.5 ? x * 2 : (1 - x) * 2, end = x <= 0.5 ? a : c;
+    return end * (1 - t) + b * t + 0.25 * (a - 2 * b + c) * (t ** 3 - t);
+  };
+  const interpolate = (v, xs, ys) => {
+    let i = 1;
+    while (i < xs.length - 1 && xs[i] < v) i++;
+    const step = xs[i] - xs[i - 1];
+    return step ? ys[i - 1] + clamp((v - xs[i - 1]) / step, 0, 1) * (ys[i] - ys[i - 1]) : ys[i];
+  };
+  const compute = () => {
+    const curve = position.map(x => Math.max(spline(x), 0)), before = [0];
+    for (let i = 1; i < n; i++) before.push(before[i - 1] + (curve[i] + curve[i - 1]) / 2 * (position[i] - position[i - 1]));
+    const share = before.map(v => v / before[n - 1]);          // share of the futures before each position
+    const at = [(1 - interval) / 2, 0.5, (1 + interval) / 2].map(q => interpolate(q, share, position));
+    // The result of every place at those three positions: best limit, median, worst limit
+    const lines = places.map(place => at.map(x => interpolate(x, position, scores[place])));
+    // The expected shortfall, the average result over the worst futures: the middle of 20 equal shares of them, as in shortfall() in prior.py
+    const far = Array.from({ length: 20 }, (_, k) => interpolate(1 - tail * (k + 0.5) / 20, share, position));
+    const shortfall = places.map(place => far.reduce((sum, x) => sum + interpolate(x, position, scores[place]), 0) / far.length);
+    return { curve, at, lines, shortfall };
+  };
+
+  // ---- left: the prior ----
+  const left = root.querySelector(".prior"), X = x => 30 + x * 400, H = h => 250 - h * 200;
+  const outside = add(left, "path", { fill: "#257de0", "fill-opacity": 0.1 });
+  const inside = add(left, "path", { fill: "#257de0", "fill-opacity": 0.28 });
+  const medianLine = add(left, "line", { stroke: "#0f4a96", "stroke-width": 1.5, "stroke-dasharray": "4 3" });
+  const medianText = add(left, "text", { "text-anchor": "middle", y: 14 }, "median");
+  const line = add(left, "path", { fill: "none", stroke: "#257de0", "stroke-width": 2 });
+  add(left, "line", { x1: X(0), x2: X(1), y1: H(0), y2: H(0), stroke: "#9aa4af" });
+
+  // All the charts of the page share the same prior: the one that changes tells the others
+  const tell = () => document.dispatchEvent(new CustomEvent("prior-heights", { detail: { from: root, heights: [...heights] } }));
+  const listen = e => {
+    if (!root.isConnected) return document.removeEventListener("prior-heights", listen);      // this chart was redrawn or deleted
+    if (e.detail.from === root) return;
+    e.detail.heights.forEach((h, i) => heights[i] = h);
+    draw();
+  };
+  document.addEventListener("prior-heights", listen);
+
+  const set = (i, h) => {
+    const others = heights.reduce((s, v, j) => j === i ? s : s + v, 0);
+    heights[i] = clamp(Math.round(h * 100) / 100, others > 0 ? 0 : 0.05, 1);      // at least one circle stays above zero
+    draw();
+    tell();
+  };
+  const handles = [0, 0.5, 1].map((x, i) => {
+    add(left, "text", { x: X(x), y: 272, "text-anchor": "middle" }, names[i]);
+    const track = add(left, "rect", { class: "track", x: X(x) - 18, y: H(1) - 14, width: 36, height: H(0) - H(1) + 28, fill: "transparent" });
+    add(left, "line", { x1: X(x), x2: X(x), y1: H(0), y2: H(1), stroke: "#d5dbe1", "pointer-events": "none" });
+    const g = add(left, "g", { class: "handle", tabindex: 0, role: "slider", "aria-orientation": "vertical", "aria-valuemin": 0, "aria-valuemax": 1,
+                               "aria-label": `How likely is ${names[i]}. Use the arrow keys.` });
+    add(g, "circle", { r: 20, fill: "transparent" });
+    add(g, "circle", { class: "ring", r: 15, fill: "none", stroke: "transparent", "stroke-width": 2 });
+    add(g, "circle", { class: "dot", r: 9, fill: "#257de0", stroke: "#fff", "stroke-width": 2 });
+
+    const height = e => (H(0) - (e.clientY - left.getBoundingClientRect().top) * 300 / left.getBoundingClientRect().height) / (H(0) - H(1));
+    let grab = 0;
+    g.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      grab = heights[i] - height(e);                           // keeps the circle from jumping when it is grabbed off centre
+      g.setPointerCapture(e.pointerId);
+      g.classList.add("dragging");
+    });
+    g.addEventListener("pointermove", e => { if (g.hasPointerCapture(e.pointerId)) set(i, height(e) + grab); });
+    g.addEventListener("lostpointercapture", () => g.classList.remove("dragging"));
+    g.addEventListener("keydown", e => {
+      const step = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05, PageUp: 0.2, PageDown: -0.2, Home: -1, End: 1 }[e.key];
+      if (step) { e.preventDefault(); set(i, heights[i] + step); }
+    });
+    track.addEventListener("click", e => { set(i, height(e)); g.focus({ preventScroll: true }); });
+    return g;
+  });
+
+  // ---- right: one row per place, for a purchase today ----
+  // The plot sits between L and R; the three numbers of each row are written in columns to its right
+  const right = root.querySelector(".score"), TOP = 34, ROW = 40, L = 110, R = 330, COLS = [385, 482, 556];
+  const bottom = TOP + places.length * ROW;
+  right.setAttribute("viewBox", `0 0 ${COLS[2] + 4} ${bottom + 44}`);
+  const grid = add(right, "g");
+  const heads = [["median", { r: 4.5, fill: "#1b7a45" }], [`${percent(interval)} interval`, { width: 18, height: 10, fill: "#2c8c55", "fill-opacity": 0.25 }],
+                 ["shortfall", { stroke: "#7a3fc0", "stroke-width": 2, "stroke-dasharray": "3 2" }]];
+  heads.forEach(([text, mark], i) => {
+    const label = add(right, "text", { x: COLS[i], y: 14, "text-anchor": "end" }, text);
+    const left = COLS[i] - (label.getComputedTextLength?.() || text.length * 6.5) - 8;
+    if (i === 0) add(right, "circle", { cx: left - 4, cy: 10, ...mark });
+    else if (i === 1) add(right, "rect", { x: left - 18, y: 5, ...mark });
+    else add(right, "line", { x1: left - 2, x2: left - 2, y1: 3, y2: 17, ...mark });
+  });
+  add(right, "text", { x: (L + R) / 2, y: bottom + 38, "text-anchor": "middle" }, title);
+  const rows = places.map((name, i) => {
+    const y = TOP + i * ROW + ROW / 2;
+    add(right, "text", { x: L - 10, y: y + 4, "text-anchor": "end" }, name);
+    const row = {
+      band: add(right, "rect", { y: y - 6, height: 12, rx: 3, fill: "#2c8c55", "fill-opacity": 0.25 }),
+      tail: add(right, "line", { y1: y - 11, y2: y + 11, stroke: "#7a3fc0", "stroke-width": 2, "stroke-dasharray": "3 2" }),
+      dot: add(right, "circle", { cy: y, r: 5, fill: "#1b7a45", stroke: "#fff", "stroke-width": 1.5 }),
+      text: COLS.map(x => add(right, "text", { x, y: y + 4, "text-anchor": "end", fill: "#2b3440" })),
+    };
+    row.text[0].style.fontWeight = 600;
+    return row;
+  });
+
+  // The scale is fixed: it starts at the value of a place without floods and reaches the worst value of any place,
+  // so the rows can be compared with each other and while the circles move
+  const all = places.flatMap(place => scores[place]);
+  const far = Math.max(span, ...all.map(v => Math.abs(v - zero)));
+  const tick = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].find(t => far / t <= 6.5);
+  const reach = Math.ceil(far / tick * 2 - 1e-9) * tick / 2, falls = all.some(v => v < zero);
+  const low = falls ? zero - reach : zero, V = s => L + (s - low) / reach * (R - L);
+  for (let i = 0; i * tick <= reach + 1e-9; i++) {
+    const s = zero + (falls ? -i : i) * tick;
+    add(grid, "line", { x1: V(s), x2: V(s), y1: TOP, y2: bottom, stroke: "#e6eaee" });
+    add(grid, "text", { x: V(s), y: bottom + 16, "text-anchor": "middle" }, `${s.toFixed(tick < 0.1 ? 2 : tick < 1 ? 1 : 0)}${unit}`);
+  }
+
+  const draw = () => {
+    const { curve, at: [x0, x1, x2], lines, shortfall } = compute();
+    const area = (from, to) => {
+      const inner = position.map((x, i) => [x, curve[i]]).filter(([x]) => x > from && x < to);
+      const edge = x => [x, interpolate(x, position, curve)];
+      return path([[from, 0], edge(from), ...inner, edge(to), [to, 0]].map(([x, h]) => [X(x), H(h)])) + "Z";
+    };
+    line.setAttribute("d", path(position.map((x, i) => [X(x), H(curve[i])])));
+    inside.setAttribute("d", area(x0, x2));
+    outside.setAttribute("d", area(0, x0) + area(x2, 1));
+    for (const [k, v] of Object.entries({ x1: X(x1), x2: X(x1), y1: 20, y2: H(0) })) medianLine.setAttribute(k, v);
+    medianText.setAttribute("x", X(x1));
+    handles.forEach((g, i) => {
+      g.setAttribute("transform", `translate(${X(i / 2)},${H(heights[i])})`);
+      g.setAttribute("aria-valuenow", heights[i]);
+    });
+
+    lines.forEach(([best, median, worst], i) => {
+      const lo = Math.min(best, worst), hi = Math.max(best, worst), row = rows[i];
+      row.band.setAttribute("x", V(lo)); row.band.setAttribute("width", Math.max(V(hi) - V(lo), 2));
+      row.dot.setAttribute("cx", V(median));
+      row.tail.setAttribute("x1", V(shortfall[i])); row.tail.setAttribute("x2", V(shortfall[i]));
+      row.text[0].textContent = write(median);
+      row.text[1].textContent = `${write(lo)} to ${write(hi)}`;
+      row.text[2].textContent = write(shortfall[i]);
+    });
+  };
+
+  root.querySelector(".title").textContent = `${title}, bought today and kept for ${hold} years`;
+  root.querySelector(".result").textContent = `The shortfall is the average over the worst ${percent(tail)} of futures.`;
+  right.setAttribute("aria-label", `Median, interval and expected shortfall of every place: ${title}`);
+  root.querySelector(".reset").addEventListener("click", () => { start.forEach((h, i) => heights[i] = h); draw(); tell(); });
+  draw();
+})();
+</script>

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Climate Risk Model for a Fictional City</title>
+<meta name="description" content="A model of flood risk in a made-up city over the next 50 years, and what that risk means for where to invest.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap">
+<link rel="stylesheet" href="site/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }
+</script>
+<script>
+  // The two 3D drawings share one copy of three.js, loaded the first time one of them needs it
+  let threeLoading;
+  const loadThree = () => threeLoading ??= import("three");
+</script>
+<script defer src="site/data.js"></script>
+<script defer src="site/common.js"></script>
+<script defer src="site/intro.js"></script>
+<script defer src="site/city.js"></script>
+<script defer src="site/graph.js"></script>
+<script defer src="site/stack.js"></script>
+<script defer src="site/parts.js"></script>
+<script defer src="site/cards.js"></script>
+<script defer src="site/ground.js"></script>
+<script defer src="site/flood.js"></script>
+<script defer src="site/investor.js"></script>
+</head>
+<body>
+
+<header class="bar">
+  <a class="bar-name" href="#top">Climate Risk Model</a>
+  <nav aria-label="Sections">
+    <a href="#system">The story</a>
+    <a href="#graph">Causal graph</a>
+    <a href="#part-city" class="part-link" style="--part: var(--part-1)">The City</a>
+    <a href="#part-climate" class="part-link" style="--part: var(--part-2)">The Climate</a>
+    <a href="#part-investor" class="part-link" style="--part: var(--part-3)">The Investor</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- The skills this project uses, as on the other project pages -->
+  <dl class="skills" aria-label="Skills used in this project">
+    <div><dt>Statistics</dt><dd><span class="skill">Bayesian statistics</span><span class="skill">Risk</span><span class="skill">Expected shortfall</span></dd></div>
+    <div><dt>Modelling</dt><dd><span class="skill">Causal graphical models</span><span class="skill">Simulation</span><span class="skill">Scenario analysis</span></dd></div>
+    <div><dt>Coding</dt><dd><span class="skill">Python</span><span class="skill">NumPy</span><span class="skill">SciPy</span><span class="skill">xarray</span><span class="skill">Plotly</span><span class="skill">JavaScript</span><span class="skill">three.js</span></dd></div>
+    <div><dt>Communication</dt><dd><span class="skill">Storytelling</span><span class="skill">Data visualisation</span></dd></div>
+  </dl>
+
+  <!-- 1. The story, and one card for each part of the project: beside the text on wide screens, under it on narrow ones -->
+  <section id="system" class="system" aria-labelledby="system-h">
+    <div class="opening">
+      <h1 id="system-h">How climate can inform investment decisions</h1>
+      <div class="story">
+        <p>This project shows how future climate projections can be used to guide decisions in the present.</p>
+        <h2 class="story-title">The story</h2>
+        <p>There is a city in the hills, split in two by a river, with multiple populated hubs. An investor arrives in the city and decides to purchase a building.</p>
+        <p>Asking around, he learns that a small portion of the residents living in the city center are afraid the river might overflow. He decides to take this risk into consideration and asks the local university to clarify the city’s future.</p>
+        <p>Different climate scientists give the investor different future scenarios, and each of them is completely certain of their prediction. He gathers all this information and sets out to quantitatively evaluate the risk and figure out the best way to invest in the city.</p>
+        <details class="disclaimer">
+          <summary>Disclaimer</summary>
+          <p>I built this as a personal exercise in connecting data modeling with visual storytelling. The goal was to show a full, end-to-end workflow: how climate scenarios inform a flood model, and how those outputs shape an investment decision. Because I wanted to focus on the method itself, I invented a fictional city and generated synthetic data using realistic baseline values. It’s a simplified version of how professional climate risk modeling works, and the results don't apply to any actual location.</p>
+        </details>
+      </div>
+    </div>
+
+    <!-- One card for each part of the project, on the corners of a triangle. Swipe, click a card at the back, or use the arrows, dots or arrow keys -->
+    <section class="cards" aria-roledescription="carousel" aria-label="The three parts of the project">
+      <div class="card-stage" tabindex="0" role="group" aria-label="Cards">
+        <article class="card" role="group" aria-roledescription="slide" aria-label="1 of 3, The City" data-marker-name="The City" style="--part: var(--part-1)">
+          <h3>The City</h3>
+          <figure>
+            <svg id="survey" role="img" aria-label="Contour map of the city with Uptown on the highest hill in the north-west, the Commercial District in the middle, Old Town in the south-west, the Industrial Area in the north-east and a lake in the south-east. A river runs from the north edge through the Commercial District to the lake."></svg>
+          </figure>
+          <p>The city comprises four densely urbanized areas: Old Town, Uptown, the Commercial District, and the Industrial Area. <strong>Spatial input</strong> features are defined for each grid cell across the city's surface and are used to estimate both local market prices and area-specific flood probabilities.</p>
+        </article>
+
+        <article class="card" role="group" aria-roledescription="slide" aria-label="2 of 3, The Climate" data-marker-name="The Climate" style="--part: var(--part-2)">
+          <h3>The Climate</h3>
+          <figure>
+            <svg id="rainfall" role="img"></svg>
+            <figcaption>
+              <ul class="scenarios">
+                <li><i style="--dot: #5a9ccf"></i>Scenario 1: slightly drier summers and winters</li>
+                <li><i style="--dot: #c46c88"></i>Scenario 2: slightly wetter summers, wetter winters</li>
+                <li><i style="--dot: #ffc49d"></i>Scenario 3: very wet summers, very wet winters</li>
+              </ul>
+            </figcaption>
+          </figure>
+          <p>While climate scientists agree that rainfall patterns in the city will shift, their projections diverge on the extent and direction of that change. With no consensus on which climate scenario is most likely, the city’s future remains <strong>uncertain</strong>.</p>
+        </article>
+
+        <article class="card" role="group" aria-roledescription="slide" aria-label="3 of 3, The Investor" data-marker-name="The Investor" style="--part: var(--part-3)">
+          <h3>The Investor</h3>
+          <figure>
+            <svg id="building" role="img"></svg>
+          </figure>
+          <p>The investor wants to buy property in the city. They know the market: prices, rental yields, how fast the value of a building is expected to grow, and the cost of the damage a flood does. What they don't know is how much flood risk an investment can carry and still pay off. They want to <strong>take risks into account</strong>, and to do it quantitatively, so they build a risk-based model from the climate, land and financial data, and use it to decide where to buy.</p>
+        </article>
+      </div>
+
+      <div class="card-controls">
+        <button type="button" class="card-step" data-direction="previous" aria-label="Previous card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+        <div class="card-markers" role="group" aria-label="Choose a card"></div>
+        <button type="button" class="card-step" data-direction="next" aria-label="Next card"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+      <p class="visually-hidden" role="status" aria-live="polite"></p>
+    </section>
+  </section>
+
+  <!-- 2. The causal graph -->
+  <section id="graph" class="graph" aria-labelledby="graph-h">
+    <div class="head">
+      <h2 id="graph-h">Causal Drivers</h2>
+      <p>The model is structured as a chain of causes and effects, known as a <span class="term">Graphical Causal Model</span>. Rainfall is the only input that varies over the years. To keep the problem and its results transparent, I assume every link represents an exact, deterministic cause-and-effect relationship with no internal uncertainty of its own. This isolates the uncertainty introduced by the climate scenarios, which are presented in <strong class="part-name" style="--part: var(--part-2)">Part 2</strong>.</p>
+      <p class="howto">Click the stacked boxes to reveal all the features. Click any box to read a brief description. Solid lines starting from a box show how the source affects the target variable. Dashed lines show that the target is computed from the source, with the sign showing the direction of the proportionality.</p>
+    </div>
+    <div class="graph-tools">
+      <button type="button" id="graph-all" aria-expanded="false">Show the full graph</button>
+      <ul class="key" aria-label="Legend">
+        <li><i class="k-year"></i>Changes over the years</li>
+        <li><i class="k-fixed"></i>Constant over time</li>
+        <li><b>+</b>Increases</li>
+        <li><b class="minus">−</b>Decreases</li>
+        <li><i class="k-dash"></i>computed from</li>
+      </ul>
+    </div>
+    <div class="graph-scroll"><svg id="graph-svg" role="group" aria-label="Causal graph of the model"></svg></div>
+    <div class="graph-note" id="graph-note" aria-live="polite"></div>
+  </section>
+
+  <!-- 3. The three parts of the project, one tab each -->
+  <div class="parts" id="parts">
+    <div class="part-tabs" role="tablist" aria-label="Parts of the project">
+      <button type="button" role="tab" id="tab-city" aria-selected="true" style="--part: var(--part-1)"><span>Part 1:</span> The City</button>
+      <button type="button" role="tab" id="tab-climate" aria-selected="false" tabindex="-1" style="--part: var(--part-2)"><span>Part 2:</span> The Climate</button>
+      <button type="button" role="tab" id="tab-investor" aria-selected="false" tabindex="-1" style="--part: var(--part-3)"><span>Part 3:</span> The Investor</button>
+    </div>
+
+    <div class="part" role="tabpanel" id="part-city" aria-labelledby="tab-city">
+      <!-- The 3D model -->
+      <section id="city" class="city" aria-labelledby="city-h">
+        <div class="head">
+          <h2 id="city-h">The city</h2>
+          <p>This 3D model visualizes the city's terrain, highlighting its elevation, water bodies, and main urban hubs. All underlying input layers used in the model are also displayed at the bottom of this page.</p>
+          <p class="howto">Click on an area to see its features in the model.</p>
+        </div>
+        <div class="model">
+          <div class="stage" id="stage" tabindex="0" role="group" aria-label="3D model of the city. Use the arrow keys to turn it, plus and minus to zoom.">
+            <p class="stage-note" id="stage-note">Building the city</p>
+            <div class="tags" id="tags"></div>
+            <div class="zoom">
+              <button type="button" data-view="in" aria-label="Zoom in">+</button>
+              <button type="button" data-view="out" aria-label="Zoom out">−</button>
+              <button type="button" data-view="reset">Reset view</button>
+            </div>
+          </div>
+          <div class="sheet" id="hub-sheet" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- The layers -->
+      <section id="layers" class="layers" aria-labelledby="layers-h">
+        <div class="head">
+          <h2 id="layers-h">Input Layers</h2>
+          <p class="while-closed">Every feature of the city is stored as an input layer, a 2D map representing the spatial distribution of that attribute. These layers are combined according to the structure of the <a href="#graph">causal graph</a> to generate the model's outputs.</p>
+          <p class="while-closed howto">Open this ribbon to see the input layers of the model.</p>
+        </div>
+        <details id="ribbon">
+          <summary>
+            <canvas id="ribbon-strips" height="8" aria-hidden="true"></canvas>
+            <span class="ribbon-label"><span class="when-closed">Open the layers</span><span class="when-open">Close the layers</span></span>
+          </summary>
+          <div class="stack" id="stack">
+            <p class="stack-intro">These are the model’s static input layers. Each layer spans the entire city, remains constant over time, and serves as a proxy for a real-world dataset available to analysts.</p>
+            <p class="stack-hint howto">The sheets share the same ground, with the elevation of the city at the bottom. Point at a sheet to read the same spot in every layer, click to keep it there, or pick an area by its name.</p>
+            <canvas id="stack-canvas" aria-hidden="true"></canvas>
+            <div class="stack-names" id="stack-names"></div>
+            <ol id="stack-rows"></ol>
+          </div>
+        </details>
+      </section>
+      <a class="next-part" href="#part-climate" style="--part: var(--part-2)">Read the next part <b><span>Part 2:</span> The Climate</b></a>
+    </div>
+
+    <div class="part" role="tabpanel" id="part-climate" aria-labelledby="tab-climate" hidden="until-found">
+      <!-- The scenarios over the years, and the chance of a flood they bring to every part of the city -->
+      <section id="climate" class="climate" aria-labelledby="climate-h">
+        <div class="head">
+          <h2 id="climate-h">Climate Scenarios and Flood Probability</h2>
+          <p>Each climate scenario specifies a unique 50-year precipitation trajectory. Higher rainfall increases localized flood probability citywide, though the effect is most pronounced in low-elevation zones adjacent to water bodies.</p>
+          <p class="howto">Click on a line to choose a scenario, and move the slider under the lines to choose the year. Point at the map to read the chance of a flood around that spot, and click to keep the circle in place or release it.</p>
+        </div>
+
+        <div class="flood-plots">
+          <figure class="scenario-plot">
+            <svg id="scenario-lines" role="img"></svg>
+            <div class="year-pick" id="year-pick">
+              <input type="range" id="flood-year" min="0" max="50" step="1" value="50">
+              <label for="flood-year">Years from today</label>
+            </div>
+            <figcaption>
+              <div class="scenario-pick" role="group" aria-label="Choose a scenario">
+                <button type="button" data-scenario="0" aria-pressed="false"><i style="--dot: #5a9ccf"></i>Scenario 1: slightly drier summers and winters</button>
+                <button type="button" data-scenario="1" aria-pressed="true"><i style="--dot: #c46c88"></i>Scenario 2: slightly wetter summers, wetter winters</button>
+                <button type="button" data-scenario="2" aria-pressed="false"><i style="--dot: #ffc49d"></i>Scenario 3: very wet summers, very wet winters</button>
+              </div>
+            </figcaption>
+          </figure>
+
+          <figure class="flood-map">
+            <div class="stage flood-stage" id="flood-stage" tabindex="0" role="group" aria-label="3D map of the chance of a flood. Use the left and right arrow keys to turn it.">
+              <p class="stage-note" id="flood-note">Building the map</p>
+              <div class="tags" id="flood-tags"></div>
+            </div>
+            <figcaption>
+              <div class="flood-legend">
+                <span>Chance of a flood in a year</span>
+                <div class="flood-ramp" aria-hidden="true">
+                  <div class="flood-probe" id="flood-probe" hidden><span id="flood-probe-value"></span></div>
+                </div>
+                <div class="flood-ticks" id="flood-ticks" aria-hidden="true"></div>
+              </div>
+              <p class="flood-read" id="flood-read" aria-live="polite"></p>
+            </figcaption>
+          </figure>
+        </div>
+
+        <details class="explain">
+          <summary><h3>The flood probability formula</h3></summary>
+          <div class="explain-body">
+            <p>I built the formula one variable at a time. It starts from the simplest case, the rain in a season alone, with a plausible shape for that curve. Each further variable brings a factor that multiplies the formula so far, until all the relevant variables are in.</p>
+            <p>The final formula looks like this:</p>
+            <math display="block" class="formula">
+              <msub><mi>P</mi><mtext>flood</mtext></msub><mo>&#x221D;</mo>
+              <mfrac><mrow><mi>R</mi><mo>&#xB7;</mo><mi>&#x3BA;</mi></mrow><mrow><mi>h</mi><mo>&#xB7;</mo><mi>d</mi></mrow></mfrac>
+            </math>
+            <p>The chance of a flood grows with the rain of the season (<i>R</i>) and with the curvature of the ground (<i>&#x3BA;</i>) because water collects in bowls. It decreases based on the relative elevation (<i>h</i>) and the distance from a water body (<i>d</i>).</p>
+            <p>The plots below show how each variable changes the probability.</p>
+            <div class="factors">
+              <figure class="factor">
+                <h4>Rain</h4>
+                <svg id="factor-rain" role="img" aria-label="The chance of a flood in a season against the rain of the season: almost zero below 300 mm, one half at 550 mm, almost certain above 800 mm."></svg>
+                <p>Local flood probability is governed by rainfall intensity. Rather than modeling this relationship as a binary step function (where flooding never occurs below a fixed threshold and always occurs above it), I employ a smooth, monotonically increasing response curve constrained to [0, 1].</p>
+              </figure>
+              <figure class="factor">
+                <h4>Relative elevation</h4>
+                <svg id="factor-height" role="img" aria-label="How much the relative elevation multiplies the risk: up to 1.5 below the water, 1 at the water level, falling to one half a few tens of metres above it."></svg>
+                <p>Because water flows downhill, areas situated below the level of a nearby water body face higher exposure to flooding.</p>
+              </figure>
+              <figure class="factor">
+                <h4>Distance from water</h4>
+                <svg id="factor-distance" role="img" aria-label="How much the distance from the water multiplies the risk: 2 at the water's edge, back to 1 about 2 km away."></svg>
+                <p>Distance to the nearest water body directly influences flood exposure, as zones adjacent to rivers or lakes face the highest risk of overbank flooding.</p>
+              </figure>
+              <figure class="factor">
+                <h4>Curvature</h4>
+                <svg id="factor-curvature" role="img" aria-label="How much the curvature multiplies the risk: 1.3 in the deepest bowl, 1 on flat ground, about one half on the sharpest ridges."></svg>
+                <p>Low-lying depressions and bowls flood more frequently than elevated ridges because surface water naturally collects in concave terrain.</p>
+              </figure>
+            </div>
+          </div>
+        </details>
+      </section>
+      <a class="next-part" href="#part-investor" style="--part: var(--part-3)">Read the next part <b><span>Part 3:</span> The Investor</b></a>
+    </div>
+
+    <div class="part" role="tabpanel" id="part-investor" aria-labelledby="tab-investor" hidden="until-found">
+      <!-- The investor's view -->
+      <section id="investor" class="investor" aria-labelledby="investor-h">
+        <div class="head">
+          <h2 id="investor-h">The investor's view</h2>
+          <p>Since no climate scenario can be predicted with certainty, each investor brings their own outlook to the model as a prior, which is the weight given to every possible future. Blending perspective with data, the <strong class="term-score">investment score</strong> balances a building’s rental yield, market growth, and expected yearly flood cost. Below, see how investors with different beliefs decide where to buy and how long to hold.</p>
+          <p class="howto play-hint">To see an investor's results, press the play button in the top right corner of their box.</p>
+        </div>
+
+        <!-- The investors: their prior, a button in the top right corner that plays their results, and what they notice -->
+        <div class="investor-cases">
+          <div class="investor-case">
+            <h3>The Balanced Investor: Uniform Prior</h3>
+            <button type="button" class="play" data-case="balanced" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-icon" d="M8 5.5v13l10.5-6.5z"/><path class="pause-icon" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>
+            </button>
+            <p>This investor has no strong feeling about what the future holds, so they give every scenario the same chance. In the model, this is a uniform prior over the climate scenarios.</p>
+            <ul class="glow-list">
+              <li>In the present, the Commercial District is the best investment, and it keeps its lead in the investment score for almost 20 years, even in the worst cases</li>
+              <li>Holding a Commercial District investment for longer may be risky, because the expected shortfall (the average score in the worst 5% of futures) increases much more than in other areas.</li>
+              <li>Over the longest holding periods, the median score of the Commercial District sinks to the third place and its expected shortfall is almost at the level of Old Town.</li>
+              <li class="decision"><strong>Decision:</strong> Buy in the Commercial District, keep it for 15 years, and possibly reinvest in Uptown afterwards</li>
+            </ul>
+          </div>
+          <div class="investor-case">
+            <h3>The Safe Investor: Wet-Skewed Prior</h3>
+            <button type="button" class="play" data-case="safe" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-icon" d="M8 5.5v13l10.5-6.5z"/><path class="pause-icon" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>
+            </button>
+            <p>This investor prepares for the worst and believes that the very wet future is the most likely. In the model, this corresponds to a prior in which only scenario 3 has a non-zero weight. (The distribution still includes some futures milder than scenario 3 but harsher than scenario 2.)</p>
+            <ul class="glow-list">
+              <li>For a short investment, the Commercial District is still the best buy, but its lead shrinks quickly.</li>
+              <li>Within about two decades, Uptown overtakes it, both in the median and in the worst futures.</li>
+              <li>Before thirty years, the Industrial Area passes it too, and the Commercial District ends up behind both.</li>
+              <li class="decision"><strong>Decision:</strong> For a far-sighted investment, buy in Uptown straight away</li>
+            </ul>
+          </div>
+          <div class="investor-case">
+            <h3>The Optimist Investor: Dry-Skewed Prior</h3>
+            <button type="button" class="play" data-case="optimist" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-icon" d="M8 5.5v13l10.5-6.5z"/><path class="pause-icon" d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z"/></svg>
+            </button>
+            <p>This investor always looks at the bright side and believes that the drier future is the most likely. Scenario 1 gets the highest weight, while scenarios 2 and 3 are impossible. (The distribution still includes some futures almost as wet as scenario 2.)</p>
+            <ul class="glow-list">
+              <li>In the drier future, floods are less likely than today, and the Commercial District keeps first place for any holding period</li>
+              <li>Only the shortfall, calculated among the slightly wetter futures for this scenario, increases with the length of the investment.</li>
+              <li>After more than three decades, Uptown overtakes the Commercial District in the worst futures, while the Commercial District keeps the best median.</li>
+              <li class="decision"><strong>Decision:</strong> Buy in the Commercial District and keep it for as long as they want</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="head your-prior">
+          <div class="type-row">
+            <h3>What type of investor are you?</h3>
+            <p class="investor-type" id="investor-type" aria-live="polite"></p>
+          </div>
+          <p class="investor-motto" id="investor-motto"></p>
+          <p>Now it's your turn: set your own prior and see how the holding period changes the investment score across the city.</p>
+          <p class="howto">Drag the three circles to say how likely each scenario is, and move the slider to change how long the investor keeps the building. Point at the map to read the investment score around that spot, and click to keep the circle in place or release it.</p>
+        </div>
+
+        <div class="flood-plots score-board">
+          <!-- The input: the reader's prior, the one plot they drag -->
+          <figure class="prior-plot">
+            <svg id="prior-chooser" role="group"></svg>
+            <figcaption>
+              <ul class="scenario-key">
+                <li><i style="--dot: #5a9ccf"></i>Scenario 1: slightly drier summers and winters</li>
+                <li><i style="--dot: #c46c88"></i>Scenario 2: slightly wetter summers, wetter winters</li>
+                <li><i style="--dot: #ffc49d"></i>Scenario 3: very wet summers, very wet winters</li>
+              </ul>
+              <button type="button" class="textlink" id="prior-reset">Make every scenario equally likely</button>
+            </figcaption>
+          </figure>
+
+          <!-- The main result: how the four hubs score, with the holding period under it -->
+          <figure class="poll-plot">
+            <div class="hub-poll" id="hub-poll" role="img">
+              <span class="hub-poll-name">Average score of each hub</span>
+              <div class="hub-poll-key" aria-hidden="true">
+                <span><i class="hub-key-median"></i>Median</span>
+                <span><i class="hub-key-worst"></i>Worst 5%</span>
+              </div>
+              <svg class="hub-poll-plot" id="hub-poll-plot" aria-hidden="true"></svg>
+            </div>
+            <div class="hold-pick">
+              <label for="hold-years">Holding period</label>
+              <input type="range" id="hold-years" min="1" max="50" step="1" value="30">
+              <output for="hold-years"><span id="hold-years-out">30</span> years</output>
+            </div>
+          </figure>
+
+          <!-- Context: where in the city the score sits, smaller, in its own row -->
+          <figure class="flood-map map-plot">
+            <div class="stage flood-stage" id="score-stage" tabindex="0" role="group" aria-label="3D map of the investment score. Use the left and right arrow keys to turn it.">
+              <p class="stage-note" id="score-note">Building the map</p>
+              <div class="tags" id="score-tags"></div>
+            </div>
+            <div class="map-caption">
+              <div class="scenario-pick view-pick" role="group" aria-label="What the map shows">
+                <button type="button" data-view="median" aria-pressed="true">The median of the futures</button>
+                <button type="button" data-view="worst" aria-pressed="false">The worst 5% of futures</button>
+              </div>
+              <div class="flood-legend">
+                <span>Investment score of a building bought today</span>
+                <div class="flood-ramp score-ramp" aria-hidden="true">
+                  <div class="flood-probe" id="score-probe" hidden><span id="score-probe-value"></span></div>
+                </div>
+                <div class="flood-ticks" id="score-ticks" aria-hidden="true"></div>
+              </div>
+              <p class="flood-read" id="score-read" aria-live="polite"></p>
+            </div>
+          </figure>
+        </div>
+
+        <div class="investor-ranks" id="investor-ranks">
+          <h3>Quick View of the results</h3>
+          <p>Each line follows one hub across the Balanced, the Safe and the Optimist Investor, for a building bought today and kept for <span id="rank-hold">30</span> years, the holding period on the slider above. The numbers on the left are the ranks of the hubs by investment score.</p>
+          <div class="rank-pair">
+            <figure>
+              <figcaption>The median of the futures</figcaption>
+              <svg id="rank-median" class="rank-plot" role="img"></svg>
+            </figure>
+            <figure>
+              <figcaption>The worst 5% of futures</figcaption>
+              <svg id="rank-worst" class="rank-plot" role="img"></svg>
+            </figure>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>
