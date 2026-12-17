@@ -13,15 +13,19 @@
     distance: { name: "Distance from water", unit: "m", about: "Measures the distance to the nearest water cell." },
     green: { name: "Green score", unit: "from 0 to 1", about: "Measures the abundance of vegetation and green space in the surrounding area. Properties near parks and tree cover gain a modest price premium from buyers." },
     amenities: { name: "Amenities", unit: "score", about: "Measures the shops, public transport and facilities nearby. Places with more amenities have higher market prices." },
-    flood: { name: "Flood probability", unit: "chance per year", yearly: true, about: "The chance of at least one flood in the year, accounting for the differences in rain between the seasons." },
-    market: { name: "Market price", unit: "€ per m²", about: "Estimates the purchase price of buildings, determined by nearby amenities, distance from water, and the presence of surrounding green spaces." },
+    flood: { name: "Flood probability", unit: "chance per year", yearly: true, code: true, about: "The chance of at least one flood in the year, accounting for the differences in rain between the seasons." },
+    market: { name: "Market price", unit: "€ per m²", code: true, about: "Estimates the purchase price of buildings, determined by nearby amenities, distance from water, and the presence of surrounding green spaces." },
     adjusted: { name: "Risk-adjusted price", unit: "€ per m²", yearly: true, about: "Represents the market price of a building adjusted for its area’s flood risk. As the probability of flooding increases, the adjusted price decreases accordingly." },
     loss: { name: "Expected flood loss", unit: "€ per m² and %", yearly: true, about: "The market price minus the risk-adjusted price. It corresponds to the value the investor expects to lose to floods while owning the building." },
     cost: { name: "Yearly flood cost", unit: "% of the value per year", yearly: true, about: "The expected flood loss spread over the years of ownership of a building, as a share of its value per year." },
     rent: { name: "Rental yield", unit: "% of the price per year", about: "The rent the investor collects in a year, after the running costs, as a share of the price of the building. It falls as the market price rises, on an S curve from 4% on the cheapest land to 2% on the most expensive." },
     growth: { name: "Expected growth", unit: "% of the value per year", about: "How much the value of a building is expected to rise every year." },
-    score: { name: "Investment score", unit: "up to 100", yearly: true, result: true, about: `The return the investor keeps after floods: the rent plus the expected growth, minus the yearly flood cost. It is the highest for areas with no floods, high expected growth and high rental yield.` },
+    score: { name: "Investment score", unit: "up to 100", yearly: true, result: true, code: true, about: `The return the investor keeps after floods: the rent plus the expected growth, minus the yearly flood cost. It is the highest for areas with no floods, high expected growth and high rental yield.` },
   };
+
+  // The features computed by a formula of their own (code: true) point to the repository for the details
+  const REPO = "https://github.com/mirkof0/Climate-Risk-Modeling";
+  const CODE_NOTE = `<p class="graph-code">Details on the implementation can be found on the <a href="${REPO}" target="_blank" rel="noopener">GitHub page</a>.</p>`;
 
   const GROUPS = {
     rain: { name: "Rainfall scenario", yearly: true, members: ["scenario", "rainfall"] },
@@ -236,7 +240,7 @@
   }
 
   function describe() {
-    note.innerHTML = picked ? `<h3>${NODES[picked].name}</h3><p>${NODES[picked].about}</p>` : "";
+    note.innerHTML = picked ? `<h3>${NODES[picked].name}</h3><p>${NODES[picked].about}</p>${NODES[picked].code ? CODE_NOTE : ""}` : "";
     for (const id in boxes) boxes[id].classList.toggle("picked", id === picked);
   }
 

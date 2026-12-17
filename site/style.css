@@ -86,6 +86,12 @@ button {
 .bar a { text-decoration: none; }
 /* The short name of the project, in capitals with wide spacing, as on the other project pages */
 .bar-name { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; }
+/* The GitHub mark before the name, in the soft ink of the bar; it turns peach, the top of the colour scale, on hover */
+.bar-brand { display: flex; align-items: center; gap: 0.75rem; align-self: center; }
+.bar-git { display: grid; place-items: center; color: var(--ink-soft); border-radius: 50%; transition: color 0.2s; }
+.bar-git svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+.bar-git:hover { color: var(--high); }
+.bar-git:focus-visible { outline: 2px solid var(--pick); outline-offset: 3px; }
 .bar nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.6rem; color: var(--ink-soft); }
 .bar nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.3em; }
 /* The links to the three parts carry the colour of their part as an underline */
@@ -129,6 +135,7 @@ main > .system { padding-top: clamp(2rem, 4.5vw, 3.5rem); }
 .opening .disclaimer[open] summary::after { rotate: 45deg; }
 .opening .disclaimer summary:hover { color: var(--ink-soft); }
 .opening .disclaimer p { margin-top: 0.4rem; }
+.opening .disclaimer .assume { font-weight: 600; color: inherit; }     /* a slight bold, in the colour of the text around it */
 .part-name { font-weight: 600; color: var(--part); }
 .layers a { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .story-title { margin-top: 0.8rem; font-size: 1.35rem; font-weight: 600; color: #ff97aa; text-shadow: 0 0 14px rgb(255 151 170 / 0.35); }
@@ -381,6 +388,9 @@ main > .system { padding-top: clamp(2rem, 4.5vw, 3.5rem); }
 .graph-note h3 { margin-bottom: 0.3rem; }
 .graph-note p { color: var(--ink-soft); }
 .graph-note p + p { margin-top: 0.6rem; }
+.graph-code { font-size: 0.9rem; }
+.graph-code a { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; }
+.graph-code a:hover { color: var(--high); }
 
 /* ---- 4. The layers ---- */
 
@@ -569,6 +579,7 @@ main > .system { padding-top: clamp(2rem, 4.5vw, 3.5rem); }
 .explain-body { display: grid; gap: 1.2rem; padding-bottom: 2rem; }
 .explain-body > p { max-width: 43rem; color: var(--ink-soft); }
 .formula { font-size: 1.6rem; color: var(--ink); justify-self: start; padding: 0.4rem 0; }
+.formula .sign { font-size: 0.7em; color: var(--ink-soft); padding-top: 0.35em; }     /* the small sign under each variable */
 .factors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: clamp(1.5rem, 3vw, 2.5rem); margin-top: 0.6rem; }
 .factor { display: grid; align-content: start; gap: 0.6rem; margin: 0; }
 .factor h4 { font-size: 1rem; font-weight: 600; }
